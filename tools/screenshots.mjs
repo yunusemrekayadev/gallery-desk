@@ -1,0 +1,31 @@
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const url = process.env.GALLERY_TEST_URL ?? 'http://127.0.0.1:4187';
+const password = process.env.GALLERY_TEST_PASSWORD;
+if (!password) throw new Error('Set GALLERY_TEST_PASSWORD for the local editor.');
+
+const destination = 'docs/screenshots';
+await mkdir(destination, { recursive: true });
+const browser = await chromium.launch();
+try {
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    await desktop.goto(url + '/en', { waitUntil: 'networkidle' });
+    await desktop.screenshot({ path: destination + '/gallery-en.png', fullPage: true });
+    const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await mobile.goto(url + '/tr/exhibitions/quiet-forms', { waitUntil: 'networkidle' });
+    await mobile.screenshot({ path: destination + '/exhibition-tr.png', fullPage: true });
+    await desktop.goto(url + '/en/studio/login');
+    await desktop.getByLabel('Email address').fill(process.env.GALLERY_TEST_EMAIL ?? 'editor@example.test');
+    await desktop.getByLabel('Password').fill(password);
+    await desktop.getByRole('button', { name: 'Sign in' }).click();
+    await desktop.getByRole('heading', { name: 'Exhibition desk' }).waitFor();
+    await desktop.evaluate(() => document.fonts.ready);
+    await desktop.screenshot({ path: destination + '/studio-en.png', fullPage: true });
+    await desktop.getByRole('link', { name: 'Quiet Forms', exact: true }).click();
+    await desktop.getByRole('link', { name: 'Printable labels' }).click();
+    await desktop.evaluate(() => document.fonts.ready);
+    await desktop.screenshot({ path: destination + '/labels.png', fullPage: true });
+} finally {
+    await browser.close();
+}

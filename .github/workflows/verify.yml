@@ -1,0 +1,103 @@
+name: Verify Gallery Desk
+
+on:
+  push:
+    branches: [main, dev, test]
+  pull_request:
+    branches: [main, dev, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gallery-desk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: PHP tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, sqlite3, mbstring
+          coverage: xdebug
+      - run: composer validate --strict
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: composer audit --locked
+      - run: vendor/bin/pint --test
+      - name: Run PHPUnit with minimum 60% coverage
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan test --coverage --min=60
+
+  browser:
+    name: Docker build and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: gallery-desk
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build and initialize the SQLite demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          docker compose build
+          sed -i "s|^APP_KEY=$|APP_KEY=base64:$(openssl rand -base64 32)|" .env
+          docker compose run --rm --no-deps --user www-data app touch /var/www/html/storage/app/gallery.sqlite
+          docker compose run --rm --no-deps --user www-data app php artisan migrate --seed --force --no-interaction
+          password="$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          GALLERY_EDITOR_PASSWORD="$password" docker compose run --rm --no-deps --user www-data -e GALLERY_EDITOR_PASSWORD app php artisan gallery:editor editor@example.test --from-env
+          printf 'GALLERY_TEST_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          docker compose up -d --wait
+      - run: npm run test:e2e
+      - name: Save the tested runtime image
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: docker image save gallery-desk-app:latest | gzip -1 > gallery-desk-runtime.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request'
+        with:
+          name: gallery-desk-runtime-${{ github.ref_name }}
+          path: gallery-desk-runtime.tar.gz
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: browser-results
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+      - name: Show runtime logs on failure
+        if: failure()
+        run: docker compose logs --tail=60 app
+      - name: Stop the demo
+        if: always()
+        run: |
+          if [ -f .env ]; then docker compose down --volumes; fi
+
+  environment:
+    name: Record verified environment
+    needs: [quality, browser]
+    if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "test"]'), github.ref_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: ${{ github.ref_name }}
+    steps:
+      - run: printf 'Verified commit %s for %s. The Docker image is attached to this workflow.\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
