@@ -26,6 +26,16 @@ try {
     await desktop.getByRole('link', { name: 'Printable labels' }).click();
     await desktop.evaluate(() => document.fonts.ready);
     await desktop.screenshot({ path: destination + '/labels.png', fullPage: true });
+
+    const darkContext = await browser.newContext({ colorScheme: 'dark' });
+    const dark = await darkContext.newPage();
+    await dark.setViewportSize({ width: 1440, height: 1000 });
+    await dark.goto(url + '/en', { waitUntil: 'networkidle' });
+    await dark.screenshot({ path: destination + '/gallery-en-dark.png', fullPage: true });
+    const darkMobile = await darkContext.newPage();
+    await darkMobile.setViewportSize({ width: 390, height: 844 });
+    await darkMobile.goto(url + '/tr/exhibitions/quiet-forms', { waitUntil: 'networkidle' });
+    await darkMobile.screenshot({ path: destination + '/exhibition-tr-dark.png', fullPage: true });
 } finally {
     await browser.close();
 }

@@ -91,3 +91,26 @@ test('the studio supports drafting, local image upload, publication, and bilingu
     await expect(page.getByRole('status')).toContainText('Exhibition moved to drafts.');
     expect((await request.get(publicUrl)).status()).toBe(404);
 });
+
+test('the theme follows the system color scheme and the toggle is remembered in both languages', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ colorScheme: 'dark', baseURL });
+    const page = await context.newPage();
+    try {
+        await page.goto('/tr');
+        const root = page.locator('html');
+        await expect(root).toHaveAttribute('data-theme', 'dark');
+        await checkAccessibility(page);
+        await page.getByRole('button', { name: 'Açık temaya geç' }).click();
+        await expect(root).toHaveAttribute('data-theme', 'light');
+        await page.getByRole('link', { name: 'English' }).click();
+        await expect(root).toHaveAttribute('data-theme', 'light');
+        await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+        await expect(root).toHaveAttribute('data-theme', 'dark');
+        await page.getByRole('link', { name: 'View exhibition' }).click();
+        await expect(page.getByRole('heading', { name: 'Artworks' })).toBeVisible();
+        await expect(root).toHaveAttribute('data-theme', 'dark');
+        await checkAccessibility(page);
+    } finally {
+        await context.close();
+    }
+});

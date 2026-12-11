@@ -41,4 +41,15 @@ class GalleryVisibilityTest extends TestCase
     {
         $this->get('/en')->assertOk()->assertSee('There are no published exhibitions yet.');
     }
+
+    public function test_the_theme_toggle_is_labelled_in_the_active_language(): void
+    {
+        $this->get('/en')->assertOk()
+            ->assertSee('theme-init.js', false)
+            ->assertSee('data-to-dark="Switch to dark theme"', false)
+            ->assertSee('data-to-light="Switch to light theme"', false);
+        $this->get('/tr')->assertOk()
+            ->assertSee('data-to-dark="Koyu temaya geç"', false)
+            ->assertSee('data-to-light="Açık temaya geç"', false);
+    }
 }

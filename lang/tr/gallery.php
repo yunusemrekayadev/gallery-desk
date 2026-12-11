@@ -7,6 +7,8 @@ return [
     'home' => 'Sergiler',
     'studio' => 'Stüdyo',
     'logout' => 'Çıkış yap',
+    'theme_to_dark' => 'Koyu temaya geç',
+    'theme_to_light' => 'Açık temaya geç',
     'footer' => 'Sergiler ve eser kataloğu',
     'program' => 'Sergi programı',
     'home_intro' => 'Galerinin sergilerini ve sergilerde yer alan eserleri keşfedin.',

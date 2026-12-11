@@ -6,6 +6,12 @@ Gallery Desk gives a small gallery one place to publish a Turkish and English ex
 
 [Turkish exhibition on mobile](docs/screenshots/exhibition-tr.png) · [Editor studio](docs/screenshots/studio-en.png) · [Printable wall labels](docs/screenshots/labels.png)
 
+Dark theme:
+
+![English exhibition programme in the dark theme](docs/screenshots/gallery-en-dark.png)
+
+[Turkish exhibition on mobile in the dark theme](docs/screenshots/exhibition-tr-dark.png)
+
 ## Features
 
 - Browse the featured exhibition and the published archive. Language switching preserves the current page.
@@ -13,13 +19,30 @@ Gallery Desk gives a small gallery one place to publish a Turkish and English ex
 - Catalogue works by artist, title, medium, dimensions, and display order. Upload a JPEG, PNG, or WebP up to 4 MB. A private storage disk keeps draft uploads behind the same publication check as the public detail page.
 - Print an entire exhibition or one work in Turkish, English, or both. The A4 print stylesheet removes navigation and fits the labels into two columns.
 - Use the public catalogue and studio on mobile, with keyboard navigation, named form controls, validation messages, and local fonts.
+- Switch between light and dark themes with the header toggle, labeled in Turkish and English. Without a saved choice, the site follows the system color scheme. Printed labels always use black on white.
+
+## Design and theming
+
+The interface pairs Instrument Serif headings with DM Sans text on a warm paper palette. It uses a sticky translucent header with pill-shaped navigation, language, and studio filter switches, rounded cards with soft shadows that lift on hover, and pill buttons.
+
+Every color is a CSS custom property at the top of `public/gallery.css`. The light palette is the default and `:root[data-theme="dark"]` overrides it, so the public site, the studio forms, and the label preview switch together.
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `--paper` / `--surface` | `#F7F4EC` / `#FEFBF4` | `#14120F` / `#1C1A16` | Page and cards |
+| `--ink` | `#2D2924` | `#F1EBE1` | Text |
+| `--dark` | `#302C25` | `#EFE6D8` | Logo, primary buttons, active language |
+| `--accent` | `#875238` | `#E8A985` | Eyebrows, icons, card arrows |
+| `--green` on `--green-bg` | `#315748` on `#E2EEE6` | `#9FD0B6` on `#183027` | Published badges and success messages |
+
+`public/theme-init.js` loads before the stylesheet's first paint and sets `data-theme` from the saved choice (`gallery-desk.theme` in localStorage) or `prefers-color-scheme`. `public/gallery.js` reveals the toggle and keeps the theme in sync with system changes and other tabs. The button labels are the `theme_to_dark` and `theme_to_light` keys in `lang/en/gallery.php` and `lang/tr/gallery.php`.
 
 ## Stack
 
 | Technology | Why it fits |
 | --- | --- |
 | Laravel 13 and PHP 8.5 | Form requests, session authentication, migrations, and storage adapters cover the editorial workflow. |
-| Blade, CSS, and browser JavaScript | The server renders all routes. JavaScript handles printing and artwork deletion confirmation. |
+| Blade, CSS, and browser JavaScript | The server renders all routes. JavaScript handles printing, artwork deletion confirmation, and the theme toggle. |
 | SQLite | A file-backed catalogue works for a single instance with a small team. Foreign keys, write-ahead logging, and a busy timeout support coordinated reads and writes. |
 | PHPUnit, Playwright, and axe-core | PHPUnit exercises the application and SQLite. Chromium verifies full editorial journeys and checks rendered pages for accessibility issues. |
 | Docker Compose and GitHub Actions | Compose packages Apache and PHP with the application. Actions verifies branches against the same runtime layout. |

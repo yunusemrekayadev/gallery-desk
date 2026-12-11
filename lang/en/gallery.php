@@ -7,6 +7,8 @@ return [
     'home' => 'Exhibitions',
     'studio' => 'Studio',
     'logout' => 'Sign out',
+    'theme_to_dark' => 'Switch to dark theme',
+    'theme_to_light' => 'Switch to light theme',
     'footer' => 'Exhibitions and artwork catalogue',
     'program' => 'Exhibition programme',
     'home_intro' => 'Explore the gallery’s exhibitions and the works within them.',
